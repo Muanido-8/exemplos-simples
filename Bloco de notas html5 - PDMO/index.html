@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minhas notas</title>
+
+    <!-- Styles de libs -->
+    <link rel="stylesheet" href="libs/bootstrap.css">
+    <link rel="stylesheet" href="libs/fontawesome/css/all.css">
+
+    <!-- Scripts de libs -->
+    <script src="libs/jquery.min.js"></script>
+    <script src="libs/fuse.min.js"></script>
+</head>
+<body>
+    <div id="app">
+        <div class="container-fluid p-0 h-100 d-flex flex-column" style="min-height:100vh; background-color: #d0d0d0;">
+            <!-- 🔹 Barra de busca -->
+            <div class="p-3 bg-white border-bottom shadow-sm sticky-top">
+                <div class="input-group">
+                    <span id="goSearch" class="input-group-text bg-white border-end-0">
+                        <i class="fas fa-search text-muted"></i>
+                    </span>
+                    <input id="search" type="text" class="form-control border-start-0 border-end-0" placeholder="Buscar notas...">
+                    <span id="clear-search" role="button" class="input-group-text bg-white border-start-0">
+                        <i class="fas fa-close text-muted"></i>
+                    </span>
+                </div>
+            </div>
+
+            
+            <div class="flex-grow-1 overflow-auto p-3">
+                <h2 class="text-center text-primary py-4">Minhas Notas</h2>
+                <div class="list-group pb-5" id="notes">
+                    
+                </div>
+                <div class="flex-column justify-content-center align-items-center text-center p-5" style="min-height:200px; display: none;" id="empty">
+                    <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                    <h4 class="text-secondary mb-2">Nenhum conteúdo por aqui</h4>
+                    <p class="text-muted mb-0">Crie uma nova nota usando o botão <i class="fas fa-plus-circle text-primary"></i> no canto inferior.</p>
+                </div>
+            </div>
+
+            <button id="fab-main" class="btn btn-primary rounded-circle shadow-lg position-fixed d-flex align-items-center justify-content-center" style="width:60px; height:60px; font-size:1.5rem; bottom: 10px; right: 10px;">
+                <i class="fas fa-plus"></i>
+            </button>
+        </div>
+    </div>
+    
+    <script src="js/Database.js"></script>
+    <script>
+        const db = new Database()
+
+       const htmlToText = (html) => {
+            const div = document.createElement("div")
+            div.innerHTML = html
+            return div.textContent || div.innerText || ""
+        }
+
+        const noteHtml = note => {
+            return $(`
+                <div onclick="openNote(${note.id})" role="button" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between py-2 shadow-sm mb-2 col-12">
+                    <div style="flex: 1; max-width: 80%">
+                        <div class="d-flex align-items-center">
+                            <div class="rounded-circle bg-primary text-white d-flex align-items-center flex-shrink-0 justify-content-center me-3" style="width:40px; height:40px; font-weight:bold;">
+                                ${note.title.charAt(0).toUpperCase()}
+                            </div>
+                            <div class="overflow-hidden" style="flex: 1">
+                                <strong class="fw-bold">${note.title}</strong>
+                                <div class="text-muted small text-truncate d-block py-0">
+                                    ${note.body}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-3">
+                        <i role="button" onclick="event.stopPropagation(); deleteNote(${note.id})" class="fas fa-trash text-danger"></i>
+                        <i role="button" onclick="openNote(${note.id})" class="fas fa-edit text-muted"></i>
+                    </div>
+                </div>
+            `)
+        }
+
+        const renderNotes = notes => {
+            const notesContainer = $("#notes")
+            notesContainer.empty()
+            $("#empty").css('display', 'none')
+
+            if (notes.length < 1) {
+                $("#empty").css('display', 'flex')
+            } else {
+                notes.forEach(note => {
+                    const noteItem = noteHtml(note)
+                    notesContainer.append(noteItem)
+                });
+            }
+        }
+
+        const deleteNote = (id) => {
+            if (confirm("Deseja realmente eliminar?")) {
+                db.deleteNote(id)
+                location.reload()
+            }
+        }
+
+        const openNote = (id) => {
+            location = `edit.html?id=${id}`
+        }
+
+        $(document).ready(function() {
+            $("#fab-main").on("click", () => {
+                location = "newNote.html"
+            })
+
+            $("#clear-search").on("click", () => {
+                $("#search").val("")
+                $("#search").blur()
+            })
+
+            const notes = db.getAll('notes').map(note => ({...note, body: htmlToText(note.body)}))
+            renderNotes(notes)
+
+            $("#search").on("input blur", ({target: {value}}) => {
+                if (value && value.length > 0) {
+                    const fuse = new Fuse(notes, {
+                        includeScore: true,
+                        keys: ['title', 'body']
+                    })
+
+                    renderNotes(fuse.search(value).map(({item}) => item))
+                } else {
+                    renderNotes(notes)
+                }
+            })
+        })
+    </script>
+</body>
+</html>

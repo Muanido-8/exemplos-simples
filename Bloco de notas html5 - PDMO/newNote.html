@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nova nota</title>
+
+    <link rel="stylesheet" href="libs/bootstrap.css">
+    <link rel="stylesheet" href="libs/fontawesome/css/all.css">
+    <link rel="stylesheet" href="libs/ckeditor5/ckeditor5.css">
+        
+        
+    <!-- Scripts de libs -->
+    <script src="libs/jquery.min.js"></script>
+    <script src="libs/ckeditor5/ckeditor5.umd.js"></script>
+</head>
+<body>
+    <div id="app">
+        <div class="container-fluid p-0 h-100 d-flex flex-column" style="min-height:100vh; background-color: #d0d0d0;">
+            <div class="p-3 bg-white border-bottom shadow-sm">
+                <div class="input-group">
+                    <a href="index.html" class="input-group-text bg-white border-end-0" style="text-decoration: none;">
+                        <i class="fas fa-arrow-left text-muted"></i>
+                    </a>
+                    <input type="text" id="title" class="form-control border-start-0 border-end-0" placeholder="Titulo da nota">
+                    <span id="save" role="button" class="input-group-text bg-white border-start-0">
+                        <i class="fas fa-save text-primary"></i>
+                    </span>
+                </div>
+            </div>
+
+            <div style="flex: 1 !important;">
+                <div id="editor"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/Database.js"></script>
+    <script>
+        const {
+            Alignment,
+            AutoLink,
+            Bold,
+            Essentials,
+            Heading,
+            Indent,
+            IndentBlock,
+            Italic,
+            Link,
+            List,
+            ListProperties,
+            Paragraph,
+            TodoList,
+            Underline,
+        } = CKEDITOR
+
+        const db = new Database()
+        let save = null
+        let editor = null
+
+        $(document).ready(async () => {
+            try {
+                editor = await CKEDITOR.ClassicEditor.create(document.querySelector('#editor'), {
+                    toolbar: {
+                        shouldNotGroupWhenFull: true,
+                        items: [
+                            'undo',
+                            'redo',
+                            '|',
+                            'heading',
+                            '|',
+                            'bold',
+                            'italic',
+                            'underline',
+                            '|',
+                            'alignment',
+                            '|',
+                            'bulletedList',
+                            'numberedList',
+                            'todoList',
+                            '|',
+                            'outdent',
+                            'indent',
+                        ]
+                    },
+                    placeholder: 'Escreva aqui a sua nota...',
+                    licenseKey: 'GPL',
+                    plugins: [
+                        Alignment,
+                        AutoLink,
+                        Bold,
+                        Essentials,
+                        Heading,
+                        Indent,
+                        IndentBlock,
+                        Italic,
+                        Link,
+                        List,
+                        ListProperties,
+                        Paragraph,
+                        TodoList,
+                        Underline,
+                    ],
+                })
+            } catch(err) {
+                console.error(err)
+            }
+
+            const title = $("#title")
+            $("#save").on("click", () => {
+                const id = db.putNote(title.val(), editor.data.get(), save)
+                save = id
+                alert("Nota salva com sucesso")
+            })
+        })
+    </script>
+</body>
+</html>
